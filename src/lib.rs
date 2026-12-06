@@ -7,6 +7,14 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
+pub mod definition;
+pub mod gpt;
+pub use definition::{
+    layout, load_definition, parse_definitions, parse_size, to_gpt, LayoutEntry, PartitionDef,
+    RepartError, SizeSpec, FIRST_USABLE,
+};
+pub use gpt::{crc32, write_gpt, GptPartition, Guid};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Repart {
     pub id: String,
