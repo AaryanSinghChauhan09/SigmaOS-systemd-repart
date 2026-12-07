@@ -12,11 +12,8 @@
 
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
 
-use systemd_repart::{
-    layout, load_definition, to_gpt, write_gpt, Event, Guid, PartitionDef, Repart, SystemdRepart,
-};
+use systemd_repart::{layout, load_definition, to_gpt, write_gpt, Guid, PartitionDef};
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
     eprintln!("sigmaos-systemd-repart: {msg}");
@@ -25,55 +22,16 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: sigmaos-systemd-repart [--store PATH] <command>\n\
+        "usage: sigmaos-systemd-repart <command>\n\
          \n\
          commands:\n\
-         \x20 repart add <id> <name> [kind] [detail]\n\
-         \x20 repart list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats\n\
+         \x20 parse <file>                          dump parsed partition defs\n\
+         \x20 defs <file|dir>...                     list partition definitions\n\
          \x20 grow <image> --definitions <file|dir>...   partition + write GPT\n\
-         \x20 plan <image> --definitions <file|dir>...   dry-run layout"
+         \x20 plan <image> --definitions <file|dir>...   dry-run layout\n\
+         \x20 layout <image> --definitions <file|dir>... alias for plan"
     );
     std::process::exit(2);
-}
-
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_SYSTEMD_REPART_STORE")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/systemd-repart.db"))
-        })
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .map(|h| PathBuf::from(h).join(".local/state/sigmaos/systemd-repart.db"))
-        })
-        .unwrap_or_else(|| PathBuf::from("systemd-repart.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
-            }
-        } else {
-            rest.push(a.clone());
-        }
-    }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
 }
 
 fn main() -> ExitCode {
@@ -81,94 +39,51 @@ fn main() -> ExitCode {
     if args.iter().any(|a| a == "--help" || a == "-h") {
         usage();
     }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
+    let Some(cmd) = args.first().map(String::as_str) else {
+        usage()
     };
-    // grow/plan operate on disk images directly, not the store.
-    if matches!(rest.first().map(String::as_str), Some("grow" | "plan")) {
-        return repart_cmd(&rest);
-    }
-    let mut store = match SystemdRepart::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
-
-    let mut dirty = false;
     match cmd {
-        "repart" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_repart(Repart {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
+        "grow" | "plan" | "layout" => {
+            let mut rest = vec![if cmd == "layout" {
+                "plan".to_string()
+            } else {
+                cmd.to_string()
+            }];
+            rest.extend(args[1..].iter().cloned());
+            repart_cmd(&rest)
+        }
+        "parse" => {
+            let Some(f) = args.get(1) else { usage() };
+            match load_definition(std::path::Path::new(f)) {
+                Ok(defs) => {
+                    for d in &defs {
+                        println!(
+                            "{}\t{}\t{}\tgpt={}\tattrs={:#x}",
+                            d.ptype,
+                            d.gpt_name(),
+                            size_str(&d.size),
+                            d.type_guid_str(),
+                            d.attributes()
+                        );
+                    }
+                    ExitCode::SUCCESS
                 }
+                Err(e) => fail(e.to_string()),
             }
-            Some("list") => {
-                for it in store.reparts() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
-                }
+        }
+        "defs" => {
+            // defs <file|dir>... without image arg: just list defs.
+            let defs = match collect_defs(&args[1..]) {
+                Ok(d) => d,
+                Err(c) => return c,
+            };
+            for d in &defs {
+                println!("{}\t{}\t{}", d.ptype, d.gpt_name(), size_str(&d.size));
             }
-            _ => usage(),
-        },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
-                    },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
-            }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
-                }
-            }
-            _ => usage(),
-        },
-        "stats" => {
-            println!("reparts: {}", store.repart_count());
-            println!("events: {}", store.event_count());
+            ExitCode::SUCCESS
         }
         _ => usage(),
     }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
-        }
-    }
-    ExitCode::SUCCESS
 }
 
 /// Collect `.repart` definitions from file/dir arguments.
@@ -307,6 +222,18 @@ fn repart_cmd(args: &[String]) -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(e) => fail(format!("cannot write GPT: {e}")),
+    }
+}
+
+fn size_str(spec: &systemd_repart::SizeSpec) -> String {
+    use systemd_repart::SizeSpec::*;
+    match spec {
+        Fix(n) => human(*n),
+        Range { min, max } => match max {
+            Some(mx) => format!("{}..{}", human(*min), human(*mx)),
+            None => format!("{}+", human(*min)),
+        },
+        Grow { min } => format!("grow({}..)", human(*min)),
     }
 }
 
