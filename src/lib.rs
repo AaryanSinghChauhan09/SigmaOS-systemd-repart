@@ -1,26 +1,28 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-//! SigmaOS-systemd-repart: systemd repart component model.
-//!
-//! repart(1)-style disk image partitioning: .repart definition
-//! parsing, GPT layout computation, and GPT header/entry writing.
+//! systemd-repart — backend-dispatch library.
+#![forbid(unsafe_code)]
+use std::ffi::OsString;
+use std::path::PathBuf;
+use std::process::{Command, ExitStatus};
 
-pub mod definition;
-pub mod gpt;
-pub use definition::{
-    layout, load_definition, parse_definitions, parse_size, to_gpt, LayoutEntry, PartitionDef,
-    RepartError, SizeSpec, FIRST_USABLE,
-};
-pub use gpt::{crc32, write_gpt, GptPartition, Guid};
+/// Locate a backend binary on PATH or in sbin dirs.
+pub fn find_backend(name: &str) -> Option<String> {
+    let mut cands = vec![name.to_string()];
+    for d in [
+        "/usr/sbin",
+        "/sbin",
+        "/usr/bin",
+        "/usr/local/sbin",
+        "/usr/local/bin",
+    ] {
+        cands.push(format!("{d}/{name}"));
+    }
+    cands.into_iter().find(|c| PathBuf::from(c).exists())
+}
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn modules_exported() {
-        let text = "[Partition]\nType=root\nSize=512M\n";
-        let defs = parse_definitions(text).unwrap();
-        assert_eq!(defs.len(), 1);
-        assert_eq!(crc32(b"123456789"), 0xCBF4_3926);
+/// Run backend with args.
+pub fn run_backend(name: &str, args: &[OsString]) -> std::io::Result<Option<ExitStatus>> {
+    match find_backend(name) {
+        Some(b) => Ok(Some(Command::new(b).args(args).status()?)),
+        None => Ok(None),
     }
 }
