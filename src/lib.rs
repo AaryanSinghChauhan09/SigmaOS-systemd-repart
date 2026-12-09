@@ -1,5 +1,14 @@
-//! systemd-repart — backend-dispatch library.
+//! systemd-repart — `.repart` definition parsing, GPT image writing,
+//! and systemd-dissect/mount helpers, plus backend dispatch.
+//!
+//! `definition` parses repart INI definitions (Type/Label/Format/
+//! MinSize/MaxSize/GrowSize/Offset) into a validated layout.
+//! `gpt` writes protective-MBR + GPT header/entry tables with CRC32.
 #![forbid(unsafe_code)]
+
+pub mod definition;
+pub mod gpt;
+
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::{Command, ExitStatus};
