@@ -1,10 +1,10 @@
-// Integration test for SigmaOS-systemd-repart
-// Verifies the crate builds and links as a dependency.
-#![allow(unused_imports)]
+// SPDX-License-Identifier: GPL-3.0-or-later
+#![forbid(unsafe_code)]
 
-use systemd_repart as _;
+use systemd_repart::find_backend;
 
 #[test]
-fn crate_links_and_runs() {
-    assert_eq!(2 + 2, 4);
+fn find_backend_returns_none_for_missing_binary() {
+    // Arrange & Act & Assert
+    assert!(find_backend("sigmaos-missing-repart-backend-xyz").is_none());
 }

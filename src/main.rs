@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#![forbid(unsafe_code)]
 //! systemd-repart — multicall CLI over system backend(s).
 use std::env;
 use std::ffi::OsString;
