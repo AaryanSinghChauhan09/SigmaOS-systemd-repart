@@ -1,6 +1,6 @@
 ---
 name: sigmaos-systemd-repart-maintenance
-description: Maintain SigmaOS-systemd-repart (system): systemd repart
+description: "Maintain SigmaOS-systemd-repart (system): systemd repart"
 ---
 
 # SigmaOS-systemd-repart Maintenance & Parity Skill
