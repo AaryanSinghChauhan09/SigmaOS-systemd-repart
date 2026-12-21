@@ -7,7 +7,7 @@ description = "systemd-repart — `.repart` definition parsing, GPT image writin
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-systemd-repart"]
 depends_on = []
 
 [maturity]
