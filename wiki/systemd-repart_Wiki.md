@@ -4,7 +4,7 @@ systemd repart
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-systemd-repart`
 - **Maturity:** Implemented
 - **Language:** rust
 
