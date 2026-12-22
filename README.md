@@ -1,6 +1,6 @@
 # SigmaOS-systemd-repart
 
-- **Description:** SigmaOS-systemd-repart — Init System component for SigmaOS.
+- **Description:** systemd-repart — `.repart` definition parsing, GPT image writing,
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 4 source file(s), ~778 non-empty LOC
 - **Tests:** `tests/` present
