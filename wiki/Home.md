@@ -4,7 +4,7 @@ systemd repart
 
 ## Overview
 
-`SigmaOS-systemd-repart` — systemd-repart — `.repart` definition parsing, GPT image writing,. It follows the fleet-wide
+`SigmaOS-systemd-repart` — `.repart` definition parsing, GPT image writing,. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 

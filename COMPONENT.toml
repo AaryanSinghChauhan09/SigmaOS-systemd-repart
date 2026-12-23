@@ -3,7 +3,7 @@ name = "SigmaOS-systemd-repart"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "systemd-repart — `.repart` definition parsing, GPT image writing,"
+description = "`.repart` definition parsing, GPT image writing,"
 license = "GPL-3.0-or-later"
 upstream = []
 
