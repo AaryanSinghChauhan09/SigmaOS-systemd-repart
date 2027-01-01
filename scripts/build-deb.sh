@@ -88,8 +88,8 @@ Maintainer: SigmaOS Contributors <sigmaos@users.noreply.github.com>
 Section: utils
 Priority: optional
 Depends: libc6
-Description: .repart definition parsing, GPT image writing,
- SigmaOS component: .repart definition parsing, GPT image writing,
+Description: systemd-repart GPT image partitioning tool
+ SigmaOS component: systemd-repart .repart definition parsing, GPT image writing,
 CTL
 
 PKG_DESC="$(sed -n 's/^Description: //p' "${STAGE}/DEBIAN/control" | head -1)"
