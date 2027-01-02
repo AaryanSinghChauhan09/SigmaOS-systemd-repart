@@ -1,6 +1,7 @@
 ## SigmaOS-systemd-repart
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-systemd-repart — Development Plan
 - [Regression-matrix](Regression-matrix.md) — SigmaOS-SigmaOS-systemd-repart — Regression Matrix
 - [SIGMAOS-SYSTEMD-REPART_Wiki](SIGMAOS-SYSTEMD-REPART_Wiki.md) — SigmaOS-SigmaOS-systemd-repart Component Wiki
 - [systemd-repart_Wiki](systemd-repart_Wiki.md) — SigmaOS-systemd-repart Component Wiki
