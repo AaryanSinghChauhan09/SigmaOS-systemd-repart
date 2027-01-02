@@ -61,7 +61,7 @@ trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "${STAGE}/DEBIAN" \
          "${STAGE}/usr/bin" \
          "${STAGE}/usr/share/doc/sigmaos-systemd-repart"
-install -m 755 "target/${TARGET_SUBDIR}${PROFILE}/SigmaOS-systemd-repart" \
+install -m 755 "target/${TARGET_SUBDIR}${PROFILE}/SigmaOS_systemd_repart" \
         "${STAGE}/usr/bin/sigmaos-systemd-repart"
 install -m 644 debian/copyright \
         "${STAGE}/usr/share/doc/sigmaos-systemd-repart/copyright"
