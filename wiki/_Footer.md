@@ -1,0 +1,1 @@
+**SigmaOS-systemd-repart** · [Repository](https://github.com/AaryanSinghChauhan09/SigmaOS-systemd-repart) · [Issues](https://github.com/AaryanSinghChauhan09/SigmaOS-systemd-repart/issues) · [SigmaOS Wiki](https://github.com/AaryanSinghChauhan09/SigmaOS/wiki)
